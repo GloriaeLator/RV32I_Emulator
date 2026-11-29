@@ -1,5 +1,5 @@
-#include "state.h"
-#include "inst.h"
+#include "../include/state.h"
+#include "../include/inst.h"
 #include <string.h>
 #include <stdint.h>
 #include <stdio.h>   
@@ -46,15 +46,14 @@ void fetch_inst(core* cr, MEM* mem, DECODED_INST *inst)
     ((instr >> 7)  & 0x1F) |
     (((instr >> 25) & 0x7F) << 5)
     );
-    if (inst->immS & 0x800)
-    inst->immS |= 0xFFFFF000;
+    if (inst->immS & 0x800) {inst->immS |= 0xFFFFF000;}
 
     inst->immB =((((instr >> 8)  & 0x0F) << 1) |
                 (((instr >> 25) & 0x3F) << 5)  |
                 (((instr >> 7)  & 0x01) << 11) |
                 (((instr >> 31) & 0x01) << 12) );
-    if (inst->immB & 0x1000)
-    inst->immB |= 0xFFFFE000;
+
+    if (inst->immB & 0x1000) {inst->immB |= 0xFFFFE000;}
     inst->immU = instr & 0xFFFFF000;
     inst->immJ =
         (
@@ -64,8 +63,9 @@ void fetch_inst(core* cr, MEM* mem, DECODED_INST *inst)
     (((instr >> 31) & 0x01) << 20)
     );
     if (inst->immJ & 0x100000)
-    inst->immJ |= 0xFFE00000;
-
+    {
+        inst->immJ |= 0xFFE00000;
+    }
 
 
 }
@@ -79,8 +79,8 @@ int exec( core *cpu, MEM *mem, DECODED_INST *inst)
             switch (inst->funct3)
             {
             case 0x00:
-                if (inst->funct7 == 0x00) add(cpu, inst->rd, inst->rs1, inst->rs2);
-                else if (inst->funct7 == 0x20) sub(cpu, inst->rd, inst->rs1, inst->rs2);
+                if (inst->funct7 == 0x00) {add(cpu, inst->rd, inst->rs1, inst->rs2);}
+                else if (inst->funct7 == 0x20) {sub(cpu, inst->rd, inst->rs1, inst->rs2);}
                 else {return 2;}
                 break;
             case 0x01:
@@ -96,8 +96,8 @@ int exec( core *cpu, MEM *mem, DECODED_INST *inst)
                 xor_(cpu, inst->rd, inst->rs1, inst->rs2);
                 break;
             case 0x05:
-                if (inst->funct7 == 0x00) srl(cpu, inst->rd, inst->rs1, inst->rs2);
-                else if (inst->funct7 == 0x20) sra(cpu, inst->rd, inst->rs1, inst->rs2);
+                if (inst->funct7 == 0x00) {srl(cpu, inst->rd, inst->rs1, inst->rs2);}
+                else if (inst->funct7 == 0x20) {sra(cpu, inst->rd, inst->rs1, inst->rs2);}
                 else {return 2;}
                 break;
             case 0x06:
@@ -117,7 +117,7 @@ int exec( core *cpu, MEM *mem, DECODED_INST *inst)
                 addi(cpu, inst->rd, inst->rs1, inst->immI);
                 break;
             case 0x01:
-                if ((inst->immI & 0xFE0)==0x00) slli(cpu, inst->rd, inst->rs1, inst->immI);
+                if ((inst->immI & 0xFE0)==0x00) {slli(cpu, inst->rd, inst->rs1, inst->immI);}
                 else {return 2;}
                 break;
             case 0x02:
@@ -130,8 +130,8 @@ int exec( core *cpu, MEM *mem, DECODED_INST *inst)
                 xori(cpu, inst->rd, inst->rs1, inst->immI);
                 break;
             case 0x05:
-                if (inst->funct7 == 0x00) srli(cpu, inst->rd, inst->rs1, inst->immI);
-                else if (inst->funct7 == 0x20) srai(cpu, inst->rd, inst->rs1, inst->immI);
+                if (inst->funct7 == 0x00) {srli(cpu, inst->rd, inst->rs1, inst->immI);}
+                else if (inst->funct7 == 0x20) {srai(cpu, inst->rd, inst->rs1, inst->immI);}
                 else {return 2;}
                 break;
             case 0x06:
@@ -220,15 +220,15 @@ int exec( core *cpu, MEM *mem, DECODED_INST *inst)
             auipc(cpu, inst->rd, inst->immU);
             break;
         case I4:
-            if(inst->immI == 0x0)  {return 23 ;} //ecall();
-            else if(inst->immI == 0x1) {return 24;} //ebreak();
-            else {return 2;}
+            if(inst->immI == 0x0)  {return 23;} //ecall();
+            if(inst->immI == 0x1) {return 24;} //ebreak();
+            return 2;
             break;
         default:
             return 1;
     }
     cpu->x[0] = 0;
-    if (cpu->pc == oldpc) cpu->pc += 4;
+    if (cpu->pc == oldpc) {cpu->pc += 4;}
     return 0;
 
 }
