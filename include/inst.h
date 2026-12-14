@@ -7,6 +7,7 @@
 
 uint32_t read_mem(MEM *mem, uint32_t addr, size_t bytes);
 void write_mem(MEM *mem, uint32_t addr, uint32_t value ,size_t bytes);
+void free_mem(MEM *mem);
 
 //R
 

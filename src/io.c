@@ -1,34 +1,35 @@
-#include "io.h"
-#include "state.h"
+#include "../include/io.h"
+#include "../include/state.h"
 #include <stdio.h>
 
-void step(core *cr, MEM *mem)
-{
-    if (check_fault(cr, mem, FAULT_PC_OUT_OF_BOUNDS))
-    {
-        fault(state, FAULT_PC_OUT_OF_BOUNDS);
-        return;
-    }
-
-    if (check_break(cr))
-    {
-        printf("stopped at breakpoint 0x%04X\n", state->pc);
-        return;
-    }
-
-    fetch_inst(&(cr.core[0]),&mem, &inst);
-    int exitcode = exec(&(cr.core[0]),&mem, &inst);
-
-    // if (status == 0)
-    // {
-    //     printf("program halted\n");
-    // }
-    // else if (status == 2)
-    // {
-    //     fault(state,FAULT_INVALID_OPCODE);
-    // }
-    return;
-}
+/*void step(core *cr, MEM *mem)
+*{
+*    if (check_fault(cr, mem, FAULT_PC_OUT_OF_BOUNDS))
+*    {
+*        fault(state, FAULT_PC_OUT_OF_BOUNDS);
+*        return;
+*    }
+* 
+*    if (check_break(cr))
+*    {
+*        printf("stopped at breakpoint 0x%04X\n", state->pc);
+*        return;
+*    }
+* 
+*    fetch_inst(&(cr.core[0]),&mem, &inst);
+*    int exitcode = exec(&(cr.core[0]),&mem, &inst);
+* 
+*    // if (status == 0)
+*    // {
+*    //     printf("program halted\n");
+*    // }
+*    // else if (status == 2)
+*    // {
+*    //     fault(state,FAULT_INVALID_OPCODE);
+*    // }
+*    return;
+*}
+*/
 
 void cont(core *cr, MEM *mem, int skip_count)
 {

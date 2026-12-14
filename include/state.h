@@ -5,7 +5,7 @@
 #include <string.h>
 #include <stdbool.h>
 
-#define CORE_NO 2
+// #define CORE_NO 2
 #define BLOCK_SIZE ((uint32_t)4*1024)
 #define MEM_BLOCKS ((uint32_t)4*1024)
 
@@ -22,20 +22,24 @@ typedef struct
 
 typedef struct
 {
-    int32_t x[32];
+    uint32_t x[32];
     uint32_t pc;
+    uint32_t next_pc;
     cacheline L1I[128];
     cacheline L1D[128];
-}core;
+} core;
 
+/* halting plans of multiple-cores
 typedef struct
 {
     core cores[CORE_NO];
 }CPU; 
+*/
 
 typedef struct
 {
     uint8_t *mem_blocks[MEM_BLOCKS];
+    bool fault;
 }MEM;
 
 typedef struct
@@ -69,9 +73,9 @@ typedef enum
 }fault_t;
 
 // Function Templates
-void init_state(CPU *cpu, MEM *mem);
-void fetch_inst(core *cr, MEM *mem, DECODED_INST *inst);
-int exec(core *cpu, MEM *mem, DECODED_INST *inst);
+void init_state(core *, MEM *);
+void fetch_inst(core *, MEM *, DECODED_INST *);
+int exec(core *, MEM *, DECODED_INST *);
 
 
 #endif 

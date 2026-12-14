@@ -1,59 +1,27 @@
-#include <stdio.h>
+#include "../include/inst.h"
+#include "../include/io.h"
+#include "../include/state.h"
 #include <stdlib.h>
-#include "state.h"
-#include "io.h"
+#include <stdio.h>
 
-
-int main(int argc, char **argv)
-{
+int main(int argc, char** argv) {
     int exitcode;
-    CPU cpu;
+    core cpu;
     MEM mem;
     DECODED_INST inst;
+    if (argc < 2) {
+        fputs("usuage: ./rv32 file\n", stdout);
+        fflush(stdout);
+        _Exit(1);
+    }
     init_state(&cpu, &mem);
     emulate(&cpu, &mem, argv[1]);
-    while(1)
-    {
-        fetch_inst(&(cpu.core[0]),&mem, &inst);
-        exitcode = exec(&(cpu.core[0]),&mem, &inst);
-        if (!exitcode) return exitcode; 
-        
+    while (1) {
+        fetch_inst(&cpu, &mem, &inst);
+        exitcode = exec(&cpu, &mem, &inst);
+        if (exitcode) {
+            free_mem(&mem);
+            return exitcode;
+        }
     }
-
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// int main(int argc, char **argv)
-// {
-//     state_ state;
-    
-//     init_state(&state);
-//     printf("initializing debugger\n");
-
-//     if (argc >= 2)
-//     {
-//         handle_emulate(&state, argv[1]);
-//     }
-
-//     while (1)
-//     {
-//         if (!parse(&state))
-//             break;
-//     }
-
-//     return 0;
-// }
