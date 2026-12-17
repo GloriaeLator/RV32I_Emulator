@@ -18,7 +18,7 @@ fault_t read_mem(MEM* mem, uint32_t address, size_t bytes, uint32_t* out) {
     }
     uint32_t bytevalue = 0;
     for (size_t i = 0; i < bytes; i++) {
-        uint32_t addr = address + i;
+        uint32_t addr = address + (uint32_t)i;
         uint32_t n = addr / BLOCK_SIZE;
         uint32_t offset = (addr % BLOCK_SIZE);
         uint8_t b = 0;
@@ -36,7 +36,7 @@ fault_t write_mem(MEM* mem, uint32_t address, uint32_t value, size_t bytes) {
         return FAULT_STORE_ACCESS;
     }
     for (size_t i = 0; i < bytes; i++) {
-        uint32_t n = (address + i) / (uint64_t)BLOCK_SIZE;
+        uint32_t n = (address + (uint32_t)i) / BLOCK_SIZE;
         if (mem->mem_blocks[n] == NULL) {
             mem->mem_blocks[n] = calloc(1, (size_t)BLOCK_SIZE);
             if (mem->mem_blocks[n] == NULL) {
@@ -45,7 +45,7 @@ fault_t write_mem(MEM* mem, uint32_t address, uint32_t value, size_t bytes) {
         }
     }
     for (size_t i = 0; i < bytes; i++) {
-        uint32_t addr = address + i;
+        uint32_t addr = address + (uint32_t)i;
         uint32_t n = addr / BLOCK_SIZE;
         uint32_t offset = (addr % BLOCK_SIZE);
         *(mem->mem_blocks[n] + offset) = (uint8_t)((value >> (8 * i)) & 0xFF);

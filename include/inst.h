@@ -45,17 +45,17 @@ fault_t sw(core *cr,  uint8_t rs1, uint8_t rs2, int32_t imm, MEM *mem);
 
 //B
 
-void beq(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
-void bne(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
-void blt(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
-void bge(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
-void bltu(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
-void bgeu(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
+fault_t beq(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
+fault_t bne(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
+fault_t blt(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
+fault_t bge(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
+fault_t bltu(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
+fault_t bgeu(core *cr, uint8_t rs1, uint8_t rs2, int32_t imm);
 
 //J I3 U 
 
-void jal(core *cr, uint8_t rd, int32_t imm);
-void jalr(core *cr, uint8_t rd, uint8_t rs1, int32_t imm);
+fault_t jal(core *cr, uint8_t rd, int32_t imm);
+fault_t jalr(core *cr, uint8_t rd, uint8_t rs1, int32_t imm);
 void lui(core *cr, uint8_t rd, int32_t imm);
 void auipc(core *cr, uint8_t rd, int32_t imm);
 

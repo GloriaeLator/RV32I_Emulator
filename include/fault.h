@@ -3,7 +3,7 @@
 
 typedef enum {
     FAULT_NONE = 0,
-    FAULT_FETCH_MISALIGNED,  // not raised yet: branch/jump to a non-4-aligned target
+    FAULT_FETCH_MISALIGNED,  // taken branch / JAL / JALR to a non-4-aligned target
     FAULT_FETCH_ACCESS,      // instruction fetch from an invalid address
     FAULT_ILLEGAL_INST,      // unknown opcode or bad funct3/funct7 encoding
     FAULT_BREAKPOINT,        // EBREAK

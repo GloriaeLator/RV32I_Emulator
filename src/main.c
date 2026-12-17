@@ -1,5 +1,5 @@
 #include "../include/inst.h"
-#include "../include/io.h"
+#include "../include/elf_loader.h"
 #include "../include/state.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -10,12 +10,14 @@ int main(int argc, char** argv) {
     MEM mem;
     DECODED_INST inst;
     if (argc < 2) {
-        fputs("usuage: ./rv32 file\n", stdout);
-        fflush(stdout);
-        _Exit(1);
+        fputs("usage: ./rv32 file.elf\n", stderr);
+        return 1;
     }
     init_state(&cpu, &mem);
-    emulate(&cpu, &mem, argv[1]);
+    if (load_elf(argv[1], &mem, &cpu.pc)) {
+        free_mem(&mem);
+        return 1;
+    }
     while (1) {
         f = fetch_inst(&cpu, &mem, &inst);
         if (f == FAULT_NONE) {
