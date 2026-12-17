@@ -3,11 +3,6 @@
 
 #include <stdint.h> 
 #include "state.h"
-//Mem
-
-uint32_t read_mem(MEM *mem, uint32_t addr, size_t bytes);
-void write_mem(MEM *mem, uint32_t addr, uint32_t value ,size_t bytes);
-void free_mem(MEM *mem);
 
 //R
 
@@ -36,17 +31,17 @@ void sltiu(core *cr, uint8_t rd, uint8_t rs1, int32_t imm);
 
 //I2
 
-void lb(core *cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
-void lh(core *cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
-void lw(core *cr,  uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
-void lbu(core *cr,  uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
-void lhu(core *cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
+fault_t lb(core *cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
+fault_t lh(core *cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
+fault_t lw(core *cr,  uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
+fault_t lbu(core *cr,  uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
+fault_t lhu(core *cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM *mem);
 
 //S
 
-void sb(core *cr,  uint8_t rs1, uint8_t rs2, int32_t imm, MEM *mem);
-void sh(core *cr,  uint8_t rs1, uint8_t rs2, int32_t imm, MEM *mem);
-void sw(core *cr,  uint8_t rs1, uint8_t rs2, int32_t imm, MEM *mem);
+fault_t sb(core *cr,  uint8_t rs1, uint8_t rs2, int32_t imm, MEM *mem);
+fault_t sh(core *cr,  uint8_t rs1, uint8_t rs2, int32_t imm, MEM *mem);
+fault_t sw(core *cr,  uint8_t rs1, uint8_t rs2, int32_t imm, MEM *mem);
 
 //B
 

@@ -5,7 +5,7 @@
 #include <stdio.h>
 
 int main(int argc, char** argv) {
-    int exitcode;
+    fault_t f;
     core cpu;
     MEM mem;
     DECODED_INST inst;
@@ -17,11 +17,14 @@ int main(int argc, char** argv) {
     init_state(&cpu, &mem);
     emulate(&cpu, &mem, argv[1]);
     while (1) {
-        fetch_inst(&cpu, &mem, &inst);
-        exitcode = exec(&cpu, &mem, &inst);
-        if (exitcode) {
+        f = fetch_inst(&cpu, &mem, &inst);
+        if (f == FAULT_NONE) {
+            f = exec(&cpu, &mem, &inst);
+        }
+        if (f != FAULT_NONE) {
+            fprintf(stderr, "stopped: %s at pc=0x%08x\n", fault_name(f), cpu.pc);
             free_mem(&mem);
-            return exitcode;
+            return (int)f;
         }
     }
 }

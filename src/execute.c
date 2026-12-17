@@ -21,13 +21,14 @@ void init_state(core* cpu, MEM* mem) {
     for (uint32_t n = 0; n < MEM_BLOCKS; n++) {
         mem->mem_blocks[n] = NULL;
     }
-    mem->fault = false;
 }
 
-void fetch_inst(core* cr, MEM* mem, DECODED_INST* inst) {
-    mem->fault = false;
-    uint32_t instr = read_mem(mem, cr->pc, 4);
+fault_t fetch_inst(core* cr, MEM* mem, DECODED_INST* inst) {
+    uint32_t instr;
     memset(inst, 0, sizeof(DECODED_INST));
+    if (read_mem(mem, cr->pc, 4, &instr) != FAULT_NONE) {
+        return FAULT_FETCH_ACCESS;
+    }
 
     inst->opcode = instr & 0x7F;
     inst->rd = (instr >> 7) & 0x1f;
@@ -55,14 +56,14 @@ void fetch_inst(core* cr, MEM* mem, DECODED_INST* inst) {
     if (inst->immJ & 0x100000) {
         inst->immJ |= 0xFFE00000;
     }
+    return FAULT_NONE;
 }
 
-// return codes: 0 ok, 1 unknown opcode, 2 illegal instruction,
-// 3 memory fault (bad fetch/load/store address), 23 ecall, 24 ebreak.
-int exec(core* cpu, MEM* mem, DECODED_INST* inst) {
-    if (mem->fault) {
-        return 3;
-    }
+// executes one decoded instruction. Returns FAULT_NONE and advances pc on
+// success. On a fault, pc is left on the faulting instruction and rd/memory
+// are not changed (precise exceptions).
+fault_t exec(core* cpu, MEM* mem, DECODED_INST* inst) {
+    fault_t f = FAULT_NONE;
     cpu->next_pc = cpu->pc + 4;
     switch (inst->opcode) {
         case R:
@@ -73,35 +74,35 @@ int exec(core* cpu, MEM* mem, DECODED_INST* inst) {
                     } else if (inst->funct7 == 0x20) {
                         sub(cpu, inst->rd, inst->rs1, inst->rs2);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 case 0x01:
                     if (inst->funct7 == 0x00) {
                         sll(cpu, inst->rd, inst->rs1, inst->rs2);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 case 0x02:
                     if (inst->funct7 == 0x00) {
                         slt(cpu, inst->rd, inst->rs1, inst->rs2);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 case 0x03:
                     if (inst->funct7 == 0x00) {
                         sltu(cpu, inst->rd, inst->rs1, inst->rs2);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 case 0x04:
                     if (inst->funct7 == 0x00) {
                         xor_(cpu, inst->rd, inst->rs1, inst->rs2);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 case 0x05:
@@ -110,25 +111,25 @@ int exec(core* cpu, MEM* mem, DECODED_INST* inst) {
                     } else if (inst->funct7 == 0x20) {
                         sra(cpu, inst->rd, inst->rs1, inst->rs2);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 case 0x06:
                     if (inst->funct7 == 0x00) {
                         or_(cpu, inst->rd, inst->rs1, inst->rs2);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 case 0x07:
                     if (inst->funct7 == 0x00) {
                         and_(cpu, inst->rd, inst->rs1, inst->rs2);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 default:
-                    return 2;
+                    return FAULT_ILLEGAL_INST;
             }
             break;
         case I1:
@@ -140,7 +141,7 @@ int exec(core* cpu, MEM* mem, DECODED_INST* inst) {
                     if (inst->funct7 == 0x00) {
                         slli(cpu, inst->rd, inst->rs1, inst->immI);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 case 0x02:
@@ -158,7 +159,7 @@ int exec(core* cpu, MEM* mem, DECODED_INST* inst) {
                     } else if (inst->funct7 == 0x20) {
                         srai(cpu, inst->rd, inst->rs1, inst->immI);
                     } else {
-                        return 2;
+                        return FAULT_ILLEGAL_INST;
                     }
                     break;
                 case 0x06:
@@ -168,43 +169,43 @@ int exec(core* cpu, MEM* mem, DECODED_INST* inst) {
                     andi(cpu, inst->rd, inst->rs1, inst->immI);
                     break;
                 default:
-                    return 2;
+                    return FAULT_ILLEGAL_INST;
             }
             break;
         case I2:
             switch (inst->funct3) {
                 case 0x0:
-                    lb(cpu, inst->rd, inst->rs1, inst->immI, mem);
+                    f = lb(cpu, inst->rd, inst->rs1, inst->immI, mem);
                     break;
                 case 0x1:
-                    lh(cpu, inst->rd, inst->rs1, inst->immI, mem);
+                    f = lh(cpu, inst->rd, inst->rs1, inst->immI, mem);
                     break;
                 case 0x2:
-                    lw(cpu, inst->rd, inst->rs1, inst->immI, mem);
+                    f = lw(cpu, inst->rd, inst->rs1, inst->immI, mem);
                     break;
                 case 0x4:
-                    lbu(cpu, inst->rd, inst->rs1, inst->immI, mem);
+                    f = lbu(cpu, inst->rd, inst->rs1, inst->immI, mem);
                     break;
                 case 0x5:
-                    lhu(cpu, inst->rd, inst->rs1, inst->immI, mem);
+                    f = lhu(cpu, inst->rd, inst->rs1, inst->immI, mem);
                     break;
                 default:
-                    return 2;
+                    return FAULT_ILLEGAL_INST;
             }
             break;
         case S:
             switch (inst->funct3) {
                 case 0x0:
-                    sb(cpu, inst->rs1, inst->rs2, inst->immS, mem);
+                    f = sb(cpu, inst->rs1, inst->rs2, inst->immS, mem);
                     break;
                 case 0x1:
-                    sh(cpu, inst->rs1, inst->rs2, inst->immS, mem);
+                    f = sh(cpu, inst->rs1, inst->rs2, inst->immS, mem);
                     break;
                 case 0x2:
-                    sw(cpu, inst->rs1, inst->rs2, inst->immS, mem);
+                    f = sw(cpu, inst->rs1, inst->rs2, inst->immS, mem);
                     break;
                 default:
-                    return 2;
+                    return FAULT_ILLEGAL_INST;
             }
             break;
         case B:
@@ -228,7 +229,7 @@ int exec(core* cpu, MEM* mem, DECODED_INST* inst) {
                     bgeu(cpu, inst->rs1, inst->rs2, inst->immB);
                     break;
                 default:
-                    return 2;
+                    return FAULT_ILLEGAL_INST;
             }
             break;
         case J:
@@ -236,7 +237,7 @@ int exec(core* cpu, MEM* mem, DECODED_INST* inst) {
             break;
         case I3:
             if (inst->funct3 != 0x0) {
-                return 2;
+                return FAULT_ILLEGAL_INST;
             }
             jalr(cpu, inst->rd, inst->rs1, inst->immI);
             break;
@@ -248,21 +249,20 @@ int exec(core* cpu, MEM* mem, DECODED_INST* inst) {
             break;
         case I4:
             if (inst->funct3 != 0x0 || inst->rs1 != 0 || inst->rd != 0) {
-                return 2;
+                return FAULT_ILLEGAL_INST;
             }
             if (inst->immI == 0x0) {
-                return 23;
+                return FAULT_ECALL;
             }  // ecall();
             if (inst->immI == 0x1) {
-                return 24;
+                return FAULT_BREAKPOINT;
             }  // ebreak();
-            return 2;
-            break;
+            return FAULT_ILLEGAL_INST;
         default:
-            return 1;
+            return FAULT_ILLEGAL_INST;
     }
-    if (mem->fault) {
-        return 3;
+    if (f != FAULT_NONE) {
+        return f;
     }
     cpu->x[0] = 0;
     cpu->pc = cpu->next_pc;

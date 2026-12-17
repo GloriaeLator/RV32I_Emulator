@@ -1,11 +1,10 @@
 #include "../include/inst.h"
 
+#include "../include/mem.h"
 #include "../include/state.h"
 
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
 
 // R
 
@@ -89,54 +88,63 @@ void sltiu(core* cr, uint8_t rd, uint8_t rs1, int32_t imm) {
 
 // I2
 
-
-void lb(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
-    uint32_t v = read_mem(mem, cr->x[rs1] + imm, 1);
-    if (!mem->fault) {
+fault_t lb(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
+    uint32_t v;
+    fault_t f = read_mem(mem, cr->x[rs1] + imm, 1, &v);
+    if (f == FAULT_NONE) {
         cr->x[rd] = (uint32_t)(int32_t)(int8_t)v;
     }
+    return f;
 }
 
-void lh(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
-    uint32_t v = read_mem(mem, cr->x[rs1] + imm, 2);
-    if (!mem->fault) {
+fault_t lh(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
+    uint32_t v;
+    fault_t f = read_mem(mem, cr->x[rs1] + imm, 2, &v);
+    if (f == FAULT_NONE) {
         cr->x[rd] = (uint32_t)(int32_t)(int16_t)v;
     }
+    return f;
 }
 
-void lw(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
-    uint32_t v = read_mem(mem, cr->x[rs1] + imm, 4);
-    if (!mem->fault) {
+fault_t lw(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
+    uint32_t v;
+    fault_t f = read_mem(mem, cr->x[rs1] + imm, 4, &v);
+    if (f == FAULT_NONE) {
         cr->x[rd] = v;
     }
+    return f;
 }
 
-void lbu(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
-    uint32_t v = read_mem(mem, cr->x[rs1] + imm, 1);
-    if (!mem->fault) {
+fault_t lbu(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
+    uint32_t v;
+    fault_t f = read_mem(mem, cr->x[rs1] + imm, 1, &v);
+    if (f == FAULT_NONE) {
         cr->x[rd] = (uint8_t)v;
     }
+    return f;
 }
 
-void lhu(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
-    uint32_t v = read_mem(mem, cr->x[rs1] + imm, 2);
-    if (!mem->fault) {
+fault_t lhu(core* cr, uint8_t rd, uint8_t rs1, int32_t imm, MEM* mem) {
+    uint32_t v;
+    fault_t f = read_mem(mem, cr->x[rs1] + imm, 2, &v);
+    if (f == FAULT_NONE) {
         cr->x[rd] = (uint16_t)v;
     }
+    return f;
 }
 
 // S
 
-void sb(core* cr, uint8_t rs1, uint8_t rs2, int32_t imm, MEM* mem) {
-    write_mem(mem, cr->x[rs1] + imm, cr->x[rs2], 1);
+fault_t sb(core* cr, uint8_t rs1, uint8_t rs2, int32_t imm, MEM* mem) {
+    return write_mem(mem, cr->x[rs1] + imm, cr->x[rs2], 1);
 }
 
-void sh(core* cr, uint8_t rs1, uint8_t rs2, int32_t imm, MEM* mem) {
-    write_mem(mem, cr->x[rs1] + imm, cr->x[rs2], 2);
+fault_t sh(core* cr, uint8_t rs1, uint8_t rs2, int32_t imm, MEM* mem) {
+    return write_mem(mem, cr->x[rs1] + imm, cr->x[rs2], 2);
 }
 
-void sw(core* cr, uint8_t rs1, uint8_t rs2, int32_t imm, MEM* mem) {
-    write_mem(mem, cr->x[rs1] + imm, cr->x[rs2], 4);
+fault_t sw(core* cr, uint8_t rs1, uint8_t rs2, int32_t imm, MEM* mem) {
+    return write_mem(mem, cr->x[rs1] + imm, cr->x[rs2], 4);
 }
 
 // B
@@ -194,60 +202,4 @@ void lui(core* cr, uint8_t rd, int32_t imm) {
 
 void auipc(core* cr, uint8_t rd, int32_t imm) {
     cr->x[rd] = cr->pc + imm;
-}
-
-// Mem
-
-static bool in_range(uint32_t address, size_t bytes) {
-    return bytes >= 1 && bytes <= 4 &&
-           (uint64_t)address + bytes <= (uint64_t)BLOCK_SIZE * MEM_BLOCKS;
-}
-
-uint32_t read_mem(MEM* mem, uint32_t address, size_t bytes) {
-    if (!in_range(address, bytes)) {
-        mem->fault = true;
-        return 0;
-    }
-    uint32_t bytevalue = 0;
-    for (size_t i = 0; i < bytes; i++) {
-        uint32_t addr = address + i;
-        uint32_t n = addr / BLOCK_SIZE;
-        uint32_t offset = (addr % BLOCK_SIZE);
-        uint8_t b = 0;
-        if (mem->mem_blocks[n] != NULL) {
-            b = *(mem->mem_blocks[n] + offset);
-        }
-        bytevalue |= ((uint32_t)b << (8 * i));
-    }
-    return bytevalue;
-}
-
-void write_mem(MEM* mem, uint32_t address, uint32_t value, size_t bytes) {
-    if (!in_range(address, bytes)) {
-        mem->fault = true;
-        return;
-    }
-    for (size_t i = 0; i < bytes; i++) {
-        uint32_t n = (address + i) / BLOCK_SIZE;
-        if (mem->mem_blocks[n] == NULL) {
-            mem->mem_blocks[n] = calloc(1, BLOCK_SIZE);
-            if (mem->mem_blocks[n] == NULL) {
-                mem->fault = true;
-                return;
-            }
-        }
-    }
-    for (size_t i = 0; i < bytes; i++) {
-        uint32_t addr = address + i;
-        uint32_t n = addr / BLOCK_SIZE;
-        uint32_t offset = (addr % BLOCK_SIZE);
-        *(mem->mem_blocks[n] + offset) = (uint8_t)((value >> (8 * i)) & 0xFF);
-    }
-}
-
-void free_mem(MEM* mem) {
-    for (uint32_t n = 0; n < MEM_BLOCKS; n++) {
-        free(mem->mem_blocks[n]);
-        mem->mem_blocks[n] = NULL;
-    }
 }
