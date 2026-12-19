@@ -127,7 +127,6 @@ static int check_header(const Elf32_Ehdr* hdr, size_t size) {
 
 static int load_segments(const uint8_t* buf, size_t size, MEM* mem) {
     const Elf32_Ehdr* hdr = (const Elf32_Ehdr*)buf;
-    const uint64_t mem_size = (uint64_t)BLOCK_SIZE * MEM_BLOCKS;
     bool entry_ok = false;
     bool loaded = false;
 
@@ -146,8 +145,8 @@ static int load_segments(const uint8_t* buf, size_t size, MEM* mem) {
             w_err("Segment extends past end of file\n");
             return 1;
         }
-        if ((uint64_t)ph->p_vaddr + ph->p_memsz > mem_size) {
-            w_err("Segment does not fit in emulator memory (16 MiB)\n");
+        if (ph->p_vaddr < MEM_BASE || (uint64_t)(ph->p_vaddr - MEM_BASE) + ph->p_memsz > MEM_SIZE) {
+            w_err("Segment does not fit in emulator memory (0x80000000, 16 MiB)\n");
             return 1;
         }
 

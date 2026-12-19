@@ -11,6 +11,9 @@
 #define BLOCK_SIZE ((uint32_t)4 * 1024)
 #define MEM_BLOCKS ((uint32_t)4 * 1024)
 
+#define MEM_BASE ((uint32_t)0x80000000)
+#define MEM_SIZE ((uint64_t)BLOCK_SIZE * MEM_BLOCKS)
+
 typedef struct {
     bool valid;
     bool dirty;

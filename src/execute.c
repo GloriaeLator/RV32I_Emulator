@@ -247,8 +247,10 @@ fault_t exec(core* cpu, MEM* mem, DECODED_INST* inst) {
             auipc(cpu, inst->rd, inst->immU);
             break;
         case MISC_MEM:
-	    // with a single in-order core there is no need to order, so it is a no-op
-            if (inst->funct3 != 0x0) {
+            // FENCE (funct3=0): a single in-order core needs no ordering.
+            // FENCE.I (funct3=1, Zifencei): every fetch reads memory directly
+            // (no instruction cache), so stores are already visible. Both are no-ops.
+            if (inst->funct3 != 0x0 && inst->funct3 != 0x1) {
                 return FAULT_ILLEGAL_INST;
             }
             break;

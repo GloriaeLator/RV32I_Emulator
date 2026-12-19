@@ -7,15 +7,19 @@
 
 // Mem
 
+static bool in_window(uint32_t address, size_t bytes) {
+    return (bool)(address >= MEM_BASE && (uint64_t)(address - MEM_BASE) + bytes <= MEM_SIZE);
+}
+
 static bool in_range(uint32_t address, size_t bytes) {
-    return (bool)(bytes >= 1 && bytes <= 4 &&
-                  (uint64_t)address + bytes <= (uint64_t)BLOCK_SIZE * (uint64_t)MEM_BLOCKS);
+    return (bool)(bytes >= 1 && bytes <= 4 && in_window(address, bytes));
 }
 
 fault_t read_mem(MEM* mem, uint32_t address, size_t bytes, uint32_t* out) {
     if (!in_range(address, bytes)) {
         return FAULT_LOAD_ACCESS;
     }
+    address -= MEM_BASE;
     uint32_t bytevalue = 0;
     for (size_t i = 0; i < bytes; i++) {
         uint32_t addr = address + (uint32_t)i;
@@ -35,6 +39,7 @@ fault_t write_mem(MEM* mem, uint32_t address, uint32_t value, size_t bytes) {
     if (!in_range(address, bytes)) {
         return FAULT_STORE_ACCESS;
     }
+    address -= MEM_BASE;
     for (size_t i = 0; i < bytes; i++) {
         uint32_t n = (address + (uint32_t)i) / BLOCK_SIZE;
         if (mem->mem_blocks[n] == NULL) {
@@ -54,13 +59,14 @@ fault_t write_mem(MEM* mem, uint32_t address, uint32_t value, size_t bytes) {
 }
 
 static bool in_range_buf(uint32_t address, size_t bytes) {
-    return (uint64_t)address + bytes <= (uint64_t)BLOCK_SIZE * (uint64_t)MEM_BLOCKS;
+    return in_window(address, bytes);
 }
 
 fault_t read_mem_buf(MEM* mem, uint32_t address, size_t bytes, void* buf) {
     if (!in_range_buf(address, bytes)) {
         return FAULT_LOAD_ACCESS;
     }
+    address -= MEM_BASE;
     uint8_t* out = buf;
     size_t done = 0;
     while (done < bytes) {
@@ -88,6 +94,7 @@ fault_t write_mem_buf(MEM* mem, uint32_t address, size_t bytes, const void* buf)
     if (bytes == 0) {
         return FAULT_NONE;
     }
+    address -= MEM_BASE;
     uint32_t first = address / BLOCK_SIZE;
     uint32_t last = (address + (uint32_t)(bytes - 1)) / BLOCK_SIZE;
     for (uint32_t n = first; n <= last; n++) {
